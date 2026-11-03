@@ -7,3 +7,4 @@ Source for my portfolio site, live at **[zlouvat.github.io](https://zlouvat.gith
 | Project | Description |
 |---------|-------------|
 | [Optimizations-Portfolio](https://github.com/zlouvat/Optimizations-Portfolio) | Classic 1-D and 2-D optimization methods for DCS340 |
+| [Object-Oriented-Programming](https://github.com/zlouvat/Object-Oriented-Programming---Evolutionary-Algorithms) | Object-Oriented Programming Approach to EA for DCS340 |
