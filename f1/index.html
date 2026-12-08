@@ -74,6 +74,7 @@
             <a href="#data">Real Data</a>
             <a href="#approach">Approach</a>
             <a href="#results">Results</a>
+            <a href="#process">My Process</a>
             <a href="#explore">Explore</a>
             <a href="#code">The Code</a>
           </nav>
@@ -429,6 +430,109 @@
               working in hand-built situations.
             </li>
           </ul>
+        </div>
+      </section>
+
+      <section id="process">
+        <div class="section-head">
+          <h2>My Process</h2>
+          <p>In my own words, from the project README.</p>
+        </div>
+        <div class="quotes">
+          <figure class="quote">
+            <blockquote>
+              I decided to start with the tire model, as this was the only
+              piece I did not have when it came to modeling lap time. The paper
+              I highlight used tire data from Pirelli themselves, which I would
+              never have access to.
+            </blockquote>
+            <figcaption>Where I started</figcaption>
+          </figure>
+          <figure class="quote">
+            <blockquote>
+              One major thing that I tried to understand better is what impacts
+              an F1 race. The obvious is the pit stops, and when is the perfect
+              time to do them.
+            </blockquote>
+            <figcaption>What I investigated</figcaption>
+          </figure>
+          <figure class="quote">
+            <blockquote>
+              What I learned is that in both real races the evolved rules never
+              actually fired: the plan the GA found already kept the car out of
+              traffic, so the rules had nothing to react to.
+            </blockquote>
+            <figcaption>What I learned</figcaption>
+          </figure>
+          <figure class="quote">
+            <blockquote>
+              I had to adjust a few of them to better fit the situation, such
+              as crossover, where we have to replace at the exact same time in
+              the race.
+            </blockquote>
+            <figcaption>Adapting class ideas</figcaption>
+          </figure>
+        </div>
+
+        <div class="tool-groups mt">
+          <div class="panel notes">
+            <h3>Where GenAI helped</h3>
+            <p>
+              GenAI developed the code structure, applying my ideas and
+              translating them to code, the file structure, creating the whole
+              website and video replays. It also helped me find the F1 data, as
+              it parsed the FastF1 data I presented it with and helped me
+              understand how we can apply the available data to the GA to get
+              closer to real life times.
+            </p>
+          </div>
+          <div class="panel notes">
+            <h3>Where I directed or verified the work</h3>
+            <p>
+              I found the paper, and directed GenAI to model the tire model off
+              of the real life data from FastF1 using the 2024 data. I then
+              researched different strategies I could apply the GA to, which
+              ended up being pit strategy, to simplify the approach to all cars.
+              I worked back and forth with AI to add more to the model,
+              verifying against real life times to understand the discrepancy
+              between my tire model and different parameters in the GA.
+            </p>
+          </div>
+          <div class="panel notes">
+            <h3>What I drew on</h3>
+            <ul>
+              <li>
+                Bonomi, Turri &amp; Iacca,
+                <a href="https://doi.org/10.1145/3583133.3596349"
+                  >“Evolutionary F1 Race Strategy”</a
+                >
+                (GECCO ’23 Companion)
+              </li>
+              <li>
+                Articles on F1 strategy:
+                <a href="https://www.astonmartinf1.com/en-GB/news/feature/strategically-speaking-f1-strategy-explained-with-tom-mccullough"
+                  >Aston Martin F1 with Tom McCullough</a
+                >
+                and
+                <a href="https://www.catapult.com/blog/race-strategy-f1-track-surface"
+                  >Catapult on track surface &amp; temperature</a
+                >
+              </li>
+              <li>
+                Class EAs: the 8-Queens GA (elitism, single-point crossover)
+                and the continuous-landscape GA (tournament selection)
+              </li>
+              <li>
+                De Jong’s framework, from my
+                <a href="../oop/index.html">Project II presentation</a>
+              </li>
+              <li>
+                <a href="https://github.com/zlouvat/f1-strategy-ga#resources-and-references"
+                  >Full reference list in the README</a
+                >
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
