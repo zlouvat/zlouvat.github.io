@@ -404,3 +404,17 @@ footer { padding: 32px 0 56px; color: var(--muted); font-size: 0.9rem; text-alig
 @media (min-width: 720px) {
   .projects.featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.mt { margin-top: 20px; }
+.muted { color: var(--muted); }
+.notes p { margin: 0 0 12px; }
+.notes p:last-child { margin-bottom: 0; }
+.figure { margin: 0; padding: 16px; }
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.figure figcaption { margin-top: 12px; color: var(--muted); font-size: 0.9rem; }

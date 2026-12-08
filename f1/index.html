@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F1 Race-Strategy GA</title>
+    <meta
+      name="description"
+      content="A genetic algorithm that evolves Formula 1 tyre and pit-stop strategies, calibrated on real race data from FastF1 and OpenF1."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../style.css" />
+    <script>
+      try {
+        var saved = localStorage.getItem("theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="wrap">
+        <nav class="pill-nav">
+          <a href="../index.html">Home</a>
+          <a href="../index.html#projects">Projects</a>
+          <a href="../optimizations/index.html">Optimizations</a>
+          <a class="active" href="index.html">F1 GA</a>
+          <a href="../webdev/index.html">Web Dev</a>
+          <a class="gh" href="https://github.com/zlouvat">GitHub</a>
+        </nav>
+        <button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <main class="wrap" id="top">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">DCS340 Final Project</p>
+          <h1>Evolving <span>F1 Race</span> Strategy</h1>
+          <p class="sub">
+            A genetic algorithm that plans when to pit and which tyres to use,
+            tested against real Grand Prix data.
+          </p>
+          <div class="btns">
+            <a class="btn primary" href="../f1-strategy-ga/#lab"
+              >Try the Strategy Lab</a
+            >
+            <a class="btn ghost" href="https://github.com/zlouvat/f1-strategy-ga"
+              >View on GitHub</a
+            >
+          </div>
+          <nav class="subnav">
+            <a href="#problem">The Problem</a>
+            <a href="#why-ga">Why a GA</a>
+            <a href="#data">Real Data</a>
+            <a href="#approach">Approach</a>
+            <a href="#results">Results</a>
+            <a href="#explore">Explore</a>
+            <a href="#code">The Code</a>
+          </nav>
+        </div>
+
+        <div class="panel">
+          <div class="browser">
+            <div class="browser-bar">
+              <i></i><i></i><i></i>
+              <span>3D replay · 2024 Spanish Grand Prix</span>
+            </div>
+            <img
+              src="images/replay-spain.jpg"
+              alt="3D replay of the 2024 Spanish Grand Prix with a timing tower on the left and the GA's ghost car running in second place"
+              width="1280"
+              height="720"
+            />
+          </div>
+          <div class="stats">
+            <div class="stat"><b>2</b><span>Real races</span></div>
+            <div class="stat"><b>20</b><span>Cars per race</span></div>
+            <div class="stat"><b>≤ 0.3 s</b><span>From best plan</span></div>
+          </div>
+        </div>
+      </div>
+
+      <section id="problem">
+        <div class="section-head">
+          <h2>The Problem</h2>
+          <p>What a race strategy is, and why it is hard to choose one.</p>
+        </div>
+        <div class="panel notes">
+          <p>
+            In a Formula 1 race, tyres wear out. Every lap on the same set is a
+            little slower than the one before. To get fresh tyres, a driver has
+            to drive into the pit lane and stop, which costs roughly 20 to 25
+            seconds. So every team faces a trade-off: stop more often and drive
+            on fast, fresh tyres, or stop less and lose less time in the pits.
+          </p>
+          <p>
+            There are also three kinds of dry tyre, called
+            <strong>compounds</strong>. Soft is the fastest but wears out
+            quickest, Hard is the slowest but lasts longest, and Medium sits in
+            between. The rules say each car must use at least two different
+            compounds during the race.
+          </p>
+          <p>
+            A <strong>strategy</strong> answers two questions: on which laps do
+            we stop, and which compound do we fit each time? The time between
+            two stops is called a <strong>stint</strong>. For example,
+            <code>M20 → S21 → M25</code> means "20 laps on Mediums, pit, 21
+            laps on Softs, pit, 25 laps on Mediums."
+          </p>
+          <p>
+            Other cars make it harder. A car stuck behind a slower car loses
+            time, and pitting can drop a car into traffic. The goal of this
+            project is to find the strategy that gives the
+            <strong>shortest total race time</strong> for one car, in a
+            simulation of a real race against the real field.
+          </p>
+        </div>
+      </section>
+
+      <section id="why-ga">
+        <div class="section-head">
+          <h2>Why an Evolutionary Algorithm?</h2>
+          <p>Why not just use calculus, or try every option?</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>No slope to follow</h3>
+            <p>
+              Methods like gradient descent need a smooth function to step
+              downhill on. Here the choices are whole laps and tyre types, and
+              adding a pit stop changes the plan's shape. There is no slope to
+              follow.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Too many plans to try</h3>
+            <p>
+              There are tens of thousands of legal plans with up to two stops
+              (33,414 for the Spanish GP), and far more with three. Each one
+              needs a full race simulation, so trying every plan quickly gets
+              slow.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Only a score is needed</h3>
+            <p>
+              A genetic algorithm only needs to ask "how long does this plan
+              take?" The simulator answers that. The GA does not need to know
+              how the simulator works inside.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">04</span>
+            <h3>Good plans share parts</h3>
+            <p>
+              A strong opening stint from one plan and a strong finish from
+              another can be combined into a new plan. Crossover in a GA does
+              exactly that.
+            </p>
+          </div>
+        </div>
+        <div class="panel notes mt">
+          <h3>A genetic algorithm in one paragraph</h3>
+          <p>
+            A genetic algorithm (GA) copies the idea of natural selection. It
+            starts with a <strong>population</strong> of random strategies and
+            scores each one (its <strong>fitness</strong>). Better strategies
+            are more likely to be picked as <strong>parents</strong>. Two
+            parents are combined into children (<strong>crossover</strong>),
+            and children are sometimes changed at random
+            (<strong>mutation</strong>). The children form the next
+            <strong>generation</strong>, and the loop repeats. Over many
+            generations the population moves towards faster strategies.
+          </p>
+        </div>
+      </section>
+
+      <section id="data">
+        <div class="section-head">
+          <h2>Using Real Race Data</h2>
+          <p>How real lap times turn into a race the GA can be tested in.</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>Load</h3>
+            <p class="tag"><code>FastF1</code> <code>OpenF1</code></p>
+            <p>
+              Download every lap of every car in a real race: lap time, tyre
+              compound, tyre age, pit stops and track flags. FastF1 is used
+              when an F1 TV login is set up; otherwise the program falls back
+              to the free OpenF1 API, which serves the same official timing
+              data. A race is cached after the first download.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Calibrate</h3>
+            <p class="tag"><code>NumPy</code> <code>least squares</code></p>
+            <p>
+              Fit one equation to all the "clean" laps (no safety car, no pit
+              laps). It measures how fast each car is, how much each compound
+              slows down per lap of age, and how much time is lost following
+              another car. Pit-stop losses and the first lap are measured
+              from the data too.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Build the field</h3>
+            <p class="tag"><code>20 cars</code></p>
+            <p>
+              Every other car keeps its real strategy, its real tyre sets and
+              its measured pace. The race starts from the real order after lap
+              1. How hard it is to overtake is tuned until a replay of the
+              race matches what really happened.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">04</span>
+            <h3>Evolve &amp; compare</h3>
+            <p class="tag"><code>GA</code> <code>brute force</code></p>
+            <p>
+              The GA evolves a strategy for one car (the race winner's, by
+              default). The real top five strategies are then re-run in the
+              same car, so the comparison is about strategy, not car speed.
+              Brute force checks how close the GA got.
+            </p>
+          </div>
+        </div>
+        <div class="panel notes mt">
+          <p>
+            One design rule matters: <strong>the GA never sees the data</strong>.
+            Real laps reach the simulator only as fitted numbers (tyre wear
+            rates, pit loss, car pace). The GA just hands the simulator a plan
+            and gets back a race time. This also means the same GA code runs
+            the project's second mode, a fictional 10-car race at Bahrain that
+            needs no downloads.
+          </p>
+        </div>
+      </section>
+
+      <section id="approach">
+        <div class="section-head">
+          <h2>The Approach</h2>
+          <p>How a strategy is stored, scored and changed.</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>Representation</h3>
+            <p class="tag"><code>strategy.py</code></p>
+            <p>
+              A strategy is a list of stints, each with a compound and a
+              length in laps, like <code>[M20, S21, M25]</code>. The pit laps
+              follow from the lengths. A one-stop plan is simply a shorter
+              list than a two-stop plan.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Pit rules</h3>
+            <p class="tag"><code>Policy</code></p>
+            <p>
+              Each individual also carries two small rules that can bring the
+              next stop forward: <em>cover</em> (a rival close behind pits, so
+              pit next lap) and <em>undercut</em> (stuck behind a car for N
+              laps, so pit now). These evolve too.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Repair</h3>
+            <p class="tag"><code>repair()</code></p>
+            <p>
+              Crossover and mutation can create illegal plans. Repair makes the
+              smallest fix: stints must add up to the race distance, be 5 to
+              45 laps long, use at most 3 stops and 2 or more compounds, and
+              only use tyre sets the driver really had.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">04</span>
+            <h3>Fitness: the simulator</h3>
+            <p class="tag"><code>simulator.py</code></p>
+            <p>
+              Fitness is the car's total race time (lower is better). The race
+              is simulated lap by lap for all 20 cars. Each lap time adds up
+              base pace, tyre wear, fuel weight, pit losses and time lost
+              behind slower cars. A car passes once it has built up enough
+              pace advantage.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">05</span>
+            <h3>Selection</h3>
+            <p class="tag"><code>tournament of 3</code></p>
+            <p>
+              Pick 3 random strategies and keep the fastest as a parent. The
+              best 2 strategies of each generation are copied over unchanged
+              (elitism), so the best plan is never lost.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">06</span>
+            <h3>Crossover</h3>
+            <p class="tag"><code>lap_cut_crossover()</code></p>
+            <p>
+              Cut both parents at the same lap and swap the tails: the child
+              runs parent A's plan up to that lap, then parent B's. Because the
+              cut is in laps, the child always covers the full race distance.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">07</span>
+            <h3>Mutation</h3>
+            <p class="tag"><code>mutate_*()</code></p>
+            <p>
+              Change one compound, move a pit stop by 1 to 5 laps, add a stop,
+              remove a stop, or nudge one of the pit rules.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">08</span>
+            <h3>Stopping</h3>
+            <p class="tag"><code>GAConfig</code></p>
+            <p>
+              A population of 80 runs for up to 200 generations, and stops
+              early after 40 generations with no improvement. Each plan is
+              simulated only once; its time is cached.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="results">
+        <div class="section-head">
+          <h2>Results</h2>
+          <p>
+            Two 2024 races so far. All times are from the simulation, with
+            every strategy driven by the same car.
+          </p>
+        </div>
+        <figure class="panel figure">
+          <img
+            src="images/spain-results.png"
+            alt="Three charts for the 2024 Spanish Grand Prix: the GA's best race time dropping over about 15 generations, tyre wear curves for Soft, Medium and Hard fitted to the real laps, and bars comparing the GA's M20, S21, M25 plan with the real top five strategies"
+            loading="lazy"
+            width="2210"
+            height="676"
+          />
+          <figcaption>
+            2024 Spanish GP. Left: the GA's best race time by generation.
+            Middle: tyre wear fitted to 1,084 clean laps. Right: the GA's plan
+            against the real top five, all in Verstappen's car.
+          </figcaption>
+        </figure>
+        <div class="cards mt">
+          <div class="card">
+            <span class="num">ESP</span>
+            <h3>2024 Spanish GP</h3>
+            <p class="tag"><code>M20 → S21 → M25</code></p>
+            <p>
+              The GA picks a two-stop plan, like the teams did, that is 7.7 s
+              faster than Verstappen's real plan in his car. Brute force finds
+              a plan 0.3 s quicker, so the GA found a near-tie, not the exact
+              best.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">ITA</span>
+            <h3>2024 Italian GP</h3>
+            <p class="tag"><code>M21 → H32</code></p>
+            <p>
+              The GA picks a one-stop plan that matches the brute-force best.
+              It is 3.2 s quicker than Leclerc's real plan in his car; Sainz's
+              real, very similar plan is only 0.35 s slower.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">CHK</span>
+            <h3>How accurate is the model?</h3>
+            <p class="tag"><code>model check</code></p>
+            <p>
+              Replaying each race with everyone's real strategy, the winner's
+              time is within 0.1 s (Spain) and 1.0 s (Italy) of reality. The
+              mean error over the field is 3.8 s and 3.2 s.
+            </p>
+          </div>
+        </div>
+        <div class="panel notes mt">
+          <h3>Limits</h3>
+          <ul>
+            <li>
+              The simulation leaves out safety cars, retirements, driver errors
+              and drivers saving their tyres on purpose.
+            </li>
+            <li>
+              The GA's gains are differences inside a model. A few seconds
+              between strategies is close to the model's error for some cars,
+              so small gaps should be read with care.
+            </li>
+            <li>
+              In both races the evolved pit rules never actually fire: the
+              evolved plan already avoids trouble. The tests show both rules
+              working in hand-built situations.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="explore">
+        <div class="section-head">
+          <h2>Explore the Project</h2>
+          <p>Interactive pages and full write-ups that live with the code.</p>
+        </div>
+        <div class="projects featured">
+          <a class="project" href="../f1-strategy-ga/#lab">
+            <div class="body">
+              <h3>Strategy Lab</h3>
+              <p>
+                Drag pit stops along a lap bar, pick compounds and race your
+                plan against the real field. You can also replay the GA's
+                recorded run, or set the population, mutation rate and
+                tournament size and run the GA in your browser.
+              </p>
+              <div class="chips">
+                <span class="chip">Interactive</span>
+                <span class="chip">JavaScript</span>
+              </div>
+              <span class="go">Open the Lab →</span>
+            </div>
+          </a>
+          <a class="project" href="../f1-strategy-ga/#results">
+            <div class="body">
+              <h3>Results</h3>
+              <p>
+                Strategy charts, a timing tower with the model check, the
+                calibrated tyre numbers and an auto-generated debrief for each
+                race.
+              </p>
+              <div class="chips">
+                <span class="chip">Spanish GP</span>
+                <span class="chip">Italian GP</span>
+              </div>
+              <span class="go">See the results →</span>
+            </div>
+          </a>
+          <a class="project" href="../f1-strategy-ga/#replay">
+            <div class="body">
+              <h3>Replay Videos</h3>
+              <p>
+                Three-minute 3D replays of each race. The real cars drive their
+                real lap times, and the GA's plan runs as a green ghost car.
+                There is also an interactive
+                version you can pause and scrub through.
+              </p>
+              <div class="chips">
+                <span class="chip">3D</span>
+                <span class="chip">Video</span>
+              </div>
+              <span class="go">Watch the replays →</span>
+            </div>
+          </a>
+          <a
+            class="project"
+            href="https://github.com/zlouvat/f1-strategy-ga#readme"
+          >
+            <div class="body">
+              <h3>Main README</h3>
+              <p>
+                The full technical write-up: every command-line option, the
+                calibration equation step by step, the synthetic Bahrain mode
+                and a saved example run.
+              </p>
+              <div class="chips">
+                <span class="chip">Docs</span>
+                <span class="chip">GitHub</span>
+              </div>
+              <span class="go">Read the README →</span>
+            </div>
+          </a>
+        </div>
+        <p class="mt muted">
+          Direct links:
+          <a href="../f1-strategy-ga/replay/?race=2024_spanish_grand_prix"
+            >interactive replay (Spain)</a
+          >
+          ·
+          <a href="../f1-strategy-ga/replay/?race=2024_italian_grand_prix"
+            >interactive replay (Italy)</a
+          >
+          ·
+          <a
+            href="https://github.com/zlouvat/f1-strategy-ga/blob/main/examples/spanish_gp_2024_output.txt"
+            >full example output</a
+          >
+        </p>
+      </section>
+
+      <section id="code">
+        <div class="section-head">
+          <h2>How to Navigate the Code</h2>
+          <p>
+            Everything lives in the <code>f1strategy</code> package, one folder
+            per job. Start with the entry point, then <code>core/</code>.
+          </p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">START</span>
+            <h3>Entry points</h3>
+            <p class="tag"><code>run_real_race.py</code></p>
+            <p>
+              <code>run_pipeline()</code> runs every step in order: load,
+              calibrate, build the field, evolve, report.
+              <code>run_synthetic.py</code> runs the fictional Bahrain race.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/run_real_race.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">CORE</span>
+            <h3>Representation</h3>
+            <p class="tag"><code>core/strategy.py</code></p>
+            <p>
+              <code>Stint</code>, <code>Policy</code> (the pit rules),
+              <code>random_strategy()</code> and <code>repair()</code>.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/f1strategy/core/strategy.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">CORE</span>
+            <h3>Simulator (fitness)</h3>
+            <p class="tag"><code>core/simulator.py</code></p>
+            <p>
+              <code>FieldSimulator</code> races the whole field lap by lap;
+              <code>make_fitness()</code> turns it into the GA's score.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/f1strategy/core/simulator.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">CORE</span>
+            <h3>Genetic algorithm</h3>
+            <p class="tag"><code>core/genetic_algorithm.py</code></p>
+            <p>
+              The operators (<code>lap_cut_crossover()</code>,
+              <code>mutate_*()</code>) and the <code>GeneticAlgorithm</code>
+              class with its main loop, <code>run()</code>.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/f1strategy/core/genetic_algorithm.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">CORE</span>
+            <h3>Brute-force check</h3>
+            <p class="tag"><code>core/search.py</code></p>
+            <p>
+              <code>exhaustive_search()</code> tries every legal plan with up
+              to two stops, to see how close the GA got.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/f1strategy/core/search.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">DATA</span>
+            <h3>Real data</h3>
+            <p class="tag"><code>realdata/</code></p>
+            <p>
+              <code>f1_data.py</code> loads a race,
+              <code>calibration.py</code> fits the lap-time model, and
+              <code>field.py</code> builds the rival cars.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/tree/main/f1strategy/realdata"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">SET</span>
+            <h3>Settings</h3>
+            <p class="tag"><code>config.py</code></p>
+            <p>
+              Every parameter in one place: race rules, tyre models,
+              <code>GAConfig</code> (population, mutation rate, …) and
+              <code>RealRaceSettings</code>.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/blob/main/f1strategy/config.py"
+              >View code →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">OUT</span>
+            <h3>Reports &amp; tests</h3>
+            <p class="tag"><code>reporting/</code> <code>tests/</code></p>
+            <p>
+              <code>reporting/</code> writes the text report, plots and web
+              data. <code>tests/</code> has 35 unit tests that run without
+              internet.
+            </p>
+            <a
+              class="card-link"
+              href="https://github.com/zlouvat/f1-strategy-ga/tree/main/tests"
+              >View tests →</a
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="running">
+        <div class="section-head">
+          <h2>Running the Code</h2>
+          <p>Python 3.10+ with FastF1 and Matplotlib.</p>
+        </div>
+        <div class="panel run">
+          <pre><code>git clone https://github.com/zlouvat/f1-strategy-ga.git
+cd f1-strategy-ga
+pip install fastf1 matplotlib
+
+python run_real_race.py                 # 2024 Spanish GP
+python run_real_race.py --event Monza   # 2024 Italian GP
+python run_real_race.py --exhaustive    # also check the GA by brute force
+python run_synthetic.py --open          # the fictional Bahrain race
+python -m unittest -v                   # the tests</code></pre>
+          <p>
+            Each real race writes a text report and a plot to
+            <code>output/real_race/</code>. Add <code>--help</code> to either
+            script to see every option.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        DCS340 · Final Project ·
+        <a href="https://github.com/zlouvat/f1-strategy-ga">Source on GitHub</a>
+        · An unofficial student project, not associated with Formula 1 or any
+        team.
+      </div>
+    </footer>
+
+    <script src="../theme.js"></script>
+  </body>
+</html>
