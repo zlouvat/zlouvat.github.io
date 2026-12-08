@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Object-Oriented Evolutionary Algorithms</title>
+    <meta
+      name="description"
+      content="A DCS340 presentation and workshop on applying object-oriented programming to evolutionary algorithms with De Jong's unified framework, plus a genetic-algorithm maze solver."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../style.css" />
+    <script>
+      try {
+        var saved = localStorage.getItem("theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="wrap">
+        <nav class="pill-nav">
+          <a href="../index.html">Home</a>
+          <a href="../index.html#projects">Projects</a>
+          <a href="../optimizations/index.html">Optimizations</a>
+          <a class="active" href="index.html">OOP EA</a>
+          <a href="../f1/index.html">F1 GA</a>
+          <a href="../webdev/index.html">Web Dev</a>
+          <a class="gh" href="https://github.com/zlouvat">GitHub</a>
+        </nav>
+        <button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <main class="wrap" id="top">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">DCS340 Project II</p>
+          <h1>Object-Oriented <span>Evolutionary</span> Algorithms</h1>
+          <p class="sub">
+            How can we apply concepts of object-oriented programming to
+            evolutionary algorithms?
+          </p>
+          <div class="btns">
+            <a class="btn primary" href="#workshop">Open the Notebooks</a>
+            <a class="btn ghost" href="oop-evolutionary-algorithms-slides.pdf"
+              >View the Slides</a
+            >
+            <a
+              class="btn ghost"
+              href="https://github.com/zlouvat/Object-Oriented-Programming---Evolutionary-Algorithms"
+              >View on GitHub</a
+            >
+          </div>
+          <nav class="subnav">
+            <a href="#background">Background</a>
+            <a href="#framework">De Jong's Framework</a>
+            <a href="#design">OOP Design</a>
+            <a href="#code">Code</a>
+            <a href="#lessons">Lessons</a>
+            <a href="#workshop">Workshop</a>
+            <a href="#maze">Maze Solver</a>
+            <a href="#reflection">Reflection</a>
+          </nav>
+        </div>
+
+        <div class="panel">
+          <ol class="flow" aria-label="De Jong's unified evolutionary loop">
+            <li class="flow-box">Population <small>genotype space</small></li>
+            <li class="flow-arrow">↓ Evaluation</li>
+            <li class="flow-box">Fitness landscape <small>phenotype space</small></li>
+            <li class="flow-arrow">↓ Selection &amp; variation</li>
+            <li class="flow-box accent">Next generation</li>
+          </ol>
+          <div class="stats">
+            <div class="stat"><b>3</b><span>OOP principles</span></div>
+            <div class="stat"><b>4</b><span>Colab labs</span></div>
+            <div class="stat"><b>2</b><span>Mazes solved</span></div>
+          </div>
+        </div>
+      </div>
+
+      <section id="background">
+        <div class="section-head">
+          <h2>Background</h2>
+          <p>Where the idea came from and what I wanted to find out.</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>Background</h3>
+            <p class="tag"><code>DCS229</code></p>
+            <p>
+              The idea came from DCS229: Data Structures &amp; Algorithms. In
+              the first weeks of DCS340, most of our evolutionary-algorithm
+              code could have been cleaner if it were split into modules and
+              classes.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Why object-oriented?</h3>
+            <p class="tag"><code>trade-off</code></p>
+            <p>
+              Cleaner code, modular parts and better organization, at the cost
+              of some speed.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Learning goal</h3>
+            <p class="tag"><code>question</code></p>
+            <p>
+              How can we apply concepts of object-oriented programming to
+              evolutionary algorithms?
+            </p>
+          </div>
+        </div>
+        <div class="cards mt">
+          <div class="card">
+            <span class="num">OOP</span>
+            <h3>Encapsulation</h3>
+            <p>Bundling state and behavior inside tight class boundaries.</p>
+          </div>
+          <div class="card">
+            <span class="num">OOP</span>
+            <h3>Abstraction</h3>
+            <p>
+              Hiding implementation mechanics behind functions and interfaces.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">OOP</span>
+            <h3>Polymorphism</h3>
+            <p>
+              Swapping algorithmic components at runtime without editing the
+              code that uses them, through shared method names.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="framework">
+        <div class="section-head">
+          <h2>De Jong's Unified Framework</h2>
+          <p>
+            Chapter 1 of <em>Evolutionary Computation: A Unified Approach</em>
+            (De Jong, 2006).
+          </p>
+        </div>
+        <div class="panel notes">
+          <ul>
+            <li>
+              <strong>Unified model:</strong> genetic algorithms, evolution
+              strategies and evolutionary programming are treated as one
+              paradigm.
+            </li>
+            <li>
+              <strong>Population dynamics:</strong> an iterative search driven
+              by selection and variation operators.
+            </li>
+            <li>
+              <strong>Genotype/phenotype split:</strong> a clean separation
+              between the representation and how it is evaluated for fitness.
+              That separation is what makes the framework map so well onto
+              classes.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="design">
+        <div class="section-head">
+          <h2>Mapping EA Concepts to Objects</h2>
+          <p>Each part of the framework becomes its own class or interface.</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>Individual</h3>
+            <p class="tag"><code>Individual&lt;G&gt;</code></p>
+            <p>
+              Encapsulates a genome representation and its fitness score. The
+              representation is generic, so the same class can hold bit
+              strings, real vectors or path genes.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Population</h3>
+            <p class="tag"><code>Population&lt;G&gt;</code></p>
+            <p>
+              Manages the collection of individuals and statistics for the
+              whole group.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Selection operator</h3>
+            <p class="tag"><code>SelectionOperator&lt;G&gt;</code></p>
+            <p>
+              A Strategy-pattern interface, so tournament, roulette or rank
+              selection can be swapped in.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">04</span>
+            <h3>Crossover / mutation</h3>
+            <p class="tag"><code>CrossoverOperator&lt;G&gt;</code></p>
+            <p>Polymorphic variation operators acting directly on genomes.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="code">
+        <div class="section-head">
+          <h2>The Code from the Slides</h2>
+          <p>
+            Java, written with Mark Meysenburg's
+            <a href="https://github.com/mmeysenburg/DEA"
+              >Doane Evolutionary Algorithm library</a
+            >
+            as a structural reference.
+          </p>
+        </div>
+        <div class="panel run">
+          <pre><code>// Encapsulation: a genome and its fitness, behind getters and setters
+public class Individual&lt;G&gt; {
+    private final G representation;
+    private double fitness;
+
+    public Individual(G representation) {
+        this.representation = representation;
+        this.fitness = Double.NaN;
+    }
+
+    public G getRepresentation() { return representation; }
+    public double getFitness() { return fitness; }
+    public void setFitness(double fitness) { this.fitness = fitness; }
+}
+
+// Abstraction: Strategy interfaces for the evolutionary operators
+public interface SelectionOperator&lt;G&gt; {
+    Individual&lt;G&gt; select(Population&lt;G&gt; population);
+}
+
+public interface CrossoverOperator&lt;G&gt; {
+    List&lt;Individual&lt;G&gt;&gt; cross(Individual&lt;G&gt; p1, Individual&lt;G&gt; p2);
+}
+
+// The engine only depends on the interfaces, so operators can be swapped
+public class EvolutionEngine&lt;G&gt; {
+    private SelectionOperator&lt;G&gt; selector;
+    private CrossoverOperator&lt;G&gt; crossover;
+    private FitnessFunction&lt;G&gt; fitnessFunc;
+
+    public Population&lt;G&gt; step(Population&lt;G&gt; current) {
+        Population&lt;G&gt; nextGen = new Population&lt;&gt;();
+        while (!nextGen.isFull()) {
+            Individual&lt;G&gt; p1 = selector.select(current);
+            Individual&lt;G&gt; p2 = selector.select(current);
+            var offspring = crossover.cross(p1, p2);
+            offspring.forEach(child -&gt; fitnessFunc.evaluate(child));
+            nextGen.addAll(offspring);
+        }
+        return nextGen;
+    }
+}</code></pre>
+          <p>
+            Because <code>EvolutionEngine</code> only knows about the operator
+            interfaces, a new selection or crossover method can be added
+            without touching the main loop.
+          </p>
+        </div>
+      </section>
+
+      <section id="lessons">
+        <div class="section-head">
+          <h2>Lessons</h2>
+          <p>What worked, what it cost, and what we discussed in class.</p>
+        </div>
+        <div class="tool-groups">
+          <div class="panel notes">
+            <h3>What worked well</h3>
+            <ul>
+              <li>
+                <strong>Generics:</strong> different kinds of individuals work
+                without edits to the engine.
+              </li>
+              <li>
+                <strong>Testing:</strong> testing is cleaner with objects.
+              </li>
+            </ul>
+          </div>
+          <div class="panel notes">
+            <h3>Trade-offs</h3>
+            <ul>
+              <li>
+                <strong>Garbage collection:</strong> heavy object allocation
+                when one generation replaces the next in Java.
+              </li>
+              <li>
+                <strong>Boxing:</strong> generics force wrapper objects instead
+                of raw primitive arrays.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="cards mt">
+          <div class="card">
+            <span class="num">DISCUSS</span>
+            <h3>Modularity vs. complexity</h3>
+            <p>
+              Encapsulation makes code modular and reusable, but deep class
+              hierarchies can increase overall complexity.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">DISCUSS</span>
+            <h3>Abstraction vs. overhead</h3>
+            <p>
+              Modeling real-world entities simplifies design, but creating
+              objects adds memory and CPU overhead.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">DISCUSS</span>
+            <h3>Speed vs. structure</h3>
+            <p>
+              Standard interfaces speed up team development, but need more
+              structure up front.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="workshop">
+        <div class="section-head">
+          <h2>Workshop: Colab Code Analysis</h2>
+          <p>
+            Four notebooks the class worked through in groups during the
+            presentation.
+          </p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">LAB 01</span>
+            <h3>Game of Life</h3>
+            <p>
+              Cellular automata, grid-state encapsulation, and the loop that
+              moves the board from one state to the next.
+            </p>
+            <a
+              class="card-link"
+              href="https://colab.research.google.com/drive/1mREaewbd9hpT_LFs_Objzt1oTbJtofNR?usp=sharing"
+              >Open in Colab →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">LAB 02</span>
+            <h3>Maze Solver</h3>
+            <p>
+              The main implementation: path representation, search, and the
+              classes behind it. More on it below.
+            </p>
+            <a
+              class="card-link"
+              href="https://colab.research.google.com/drive/1dIDazAWaVwX_Q8tqFYaHjDDqrmPf98kW?usp=sharing"
+              >Open in Colab →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">LAB 03</span>
+            <h3>8 Queens</h3>
+            <p>
+              Constraint satisfaction, search performance and memory use in
+              the search space.
+            </p>
+            <a
+              class="card-link"
+              href="https://colab.research.google.com/drive/1JGAogEiIpOFrbX5HFpFvylbVVD4newv_?usp=sharing"
+              >Open in Colab →</a
+            >
+          </div>
+          <div class="card">
+            <span class="num">LAB 04</span>
+            <h3>Color Picker</h3>
+            <p>
+              Optimization and color matching, feedback loops and convergence.
+            </p>
+            <a
+              class="card-link"
+              href="https://colab.research.google.com/drive/160rnqI1UOUnnRpLXYZ0aKJJYQkwDpVKI?usp=sharing"
+              >Open in Colab →</a
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="maze">
+        <div class="section-head">
+          <h2>The Maze Solver</h2>
+          <p>
+            A genetic algorithm that evolves a path through a grid maze, built
+            from three classes.
+          </p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <span class="num">01</span>
+            <h3>Maze</h3>
+            <p class="tag"><code>NumPy grid</code></p>
+            <p>
+              The grid (0 = open, 1 = wall), start and goal, validity checks,
+              and the Manhattan-distance heuristic, kept in one class so the
+              GA never touches the raw grid.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">02</span>
+            <h3>Individual</h3>
+            <p class="tag"><code>fixed-length moves</code></p>
+            <p>
+              A candidate path as a fixed-length string of moves, scored
+              against the maze.
+            </p>
+          </div>
+          <div class="card">
+            <span class="num">03</span>
+            <h3>Population</h3>
+            <p class="tag"><code>tournament of 5</code></p>
+            <p>
+              Tournament selection (size 5), elitism, crossover and mutation.
+              The solver is shown on a 6×6 maze and a larger 10×10 maze.
+            </p>
+          </div>
+        </div>
+        <div class="panel notes mt">
+          <h3>Why Manhattan distance?</h3>
+          <p>
+            Positions are <code>(row, col)</code> cells on a grid, so the
+            distance <code>|x1 − x2| + |y1 − y2|</code> is quick to compute
+            and works as a fitness signal. It is something we learned in DCS229
+            when studying Dijkstra's algorithm.
+          </p>
+        </div>
+        <a
+          class="file-link"
+          href="https://github.com/zlouvat/Object-Oriented-Programming---Evolutionary-Algorithms/blob/main/Maze_Solver_Object_Oriented_Programming_3.ipynb"
+          >View the notebook on GitHub →</a
+        >
+      </section>
+
+      <section id="reflection">
+        <div class="section-head">
+          <h2>Reflection</h2>
+          <p>From my write-up in the project README.</p>
+        </div>
+        <div class="quotes">
+          <figure class="quote">
+            <blockquote>
+              Working on the maze solver notebook made me connect DCS229 and
+              DeJong's framework concretely. The Manhattan-distance measurement
+              we studied with Dijkstra's became our fitness signal.
+            </blockquote>
+            <figcaption>Connecting classes</figcaption>
+          </figure>
+          <figure class="quote">
+            <blockquote>
+              The most useful part of the project was seeing how little of the
+              evolutionary loop has to change when operators or the environment
+              change.
+            </blockquote>
+            <figcaption>Biggest takeaway</figcaption>
+          </figure>
+          <figure class="quote">
+            <blockquote>
+              The mazes used here are relatively simple; a natural next step
+              would be more complex mazes with different wall types that
+              require finer solution strategies.
+            </blockquote>
+            <figcaption>Next step</figcaption>
+          </figure>
+        </div>
+        <div class="tool-groups mt">
+          <div class="panel notes">
+            <h3>References</h3>
+            <ul>
+              <li>
+                De Jong, K. A. <em>Evolutionary Computation: A Unified
+                Approach</em>, Chapter 1. MIT Press, 2006.
+              </li>
+              <li>
+                Mark Meysenburg's
+                <a href="https://github.com/mmeysenburg/DEA"
+                  >Doane Evolutionary Algorithm (DEA) library</a
+                >, a structural reference for the slides.
+              </li>
+              <li>
+                <a href="https://www.geeksforgeeks.org/dsa/manhattan-distance/"
+                  >Manhattan distance (GeeksforGeeks)</a
+                >
+                and the <a href="https://numpy.org/doc/">NumPy documentation</a>.
+              </li>
+            </ul>
+          </div>
+          <div class="panel notes">
+            <h3>Use of AI</h3>
+            <p>
+              Gemini generated the first versions of the four notebooks. I
+              then revised the maze solver extensively myself and added the
+              documentation to all four, with the most added to the maze
+              solver, including my reflection.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        DCS340 · Project II ·
+        <a href="oop-evolutionary-algorithms-slides.pdf">Slides (PDF)</a> ·
+        <a
+          href="https://github.com/zlouvat/Object-Oriented-Programming---Evolutionary-Algorithms"
+          >Source on GitHub</a
+        >
+      </div>
+    </footer>
+
+    <script src="../theme.js"></script>
+  </body>
+</html>
